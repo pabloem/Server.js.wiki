@@ -3,6 +3,8 @@ The `LiveHdtDatasource` is one of the datasources included with the Linked Data 
 Live updates to data are no simple thing, and the LiveHdtDatasource is a fairly complex piece of software. Here we present a detailed description of its parts, and its working.
 
 * [Classes](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#classes)
+* [How the `LiveHdtDatasource` stores added and removed triples](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#how-the-livehdtdatasource-stores-addedremoved-triples)
+* [The `LiveHdtDatasource` class and serving queries](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#the-livehdtdatasource-class-and-serving-queries)
 
 ### Classes
 The **`LiveHdtDatasource`** relies on several classes to work. These classes are:
