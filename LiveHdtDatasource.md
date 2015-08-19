@@ -21,8 +21,13 @@ The `LiveHdtDatasource` class uses Matteo Collina's [Levelgraph](https://github.
 
 Also, since at query time we do repeated lookup of individual triples in the set of removed triples, we use an in-memory [Bloom Filter](https://en.wikipedia.org/wiki/Bloom_filter), which helps us speed up these lookups. The size of the Bloom filter and the number of hash functions it applies is hardcoded; but these might be adjusted later on, to improve performance. The bloom filter implementation is the [Bloem](https://github.com/wiedi/node-bloem) node package.
 
+The location of these auxiliary stores is kept updated in two files in the workspace directory: `addedDbLocation.txt`, and `removedDbLocation.txt`. When the `LiveHdtDatasource` is created, the content of these files is used as the location for the auxiliary databases.
+
 These auxiliary datastores are initialized by the `LiveHdtDatasource.prototype._initializeAuxiliaryStores` function. This is a good function to start with, if there are any issues regarding these data stores, or the bloom filter.
 
 ### The `LiveHdtDatasource` class and serving queries
 The `LiveHdtDatasource` class contains the logic to process and serve a query. In our design, triples from the HDT file are served first, and then triples in the auxiliary data store that contains newly added triples.
 The process of executing a query starts in `LiveHdtDatasource.prototype._executeQuery`, which calls `_getHdtTriples`. This function runs the logic of serving triples in the HDT file that have not been removed.
+
+### The `ChangesetManager` class, and downloading updates
+The `ChangesetManager` class downloads updates to the DBPedia. 
