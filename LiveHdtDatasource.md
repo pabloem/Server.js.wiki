@@ -13,3 +13,14 @@ The **`LiveHdtDatasource`** relies on several classes to work. These classes are
 * **`ChangesetDownloader`**/ file: `lib/datasources/live/ChangesetDownloader.js` - This is a small class that downlaods and unzips the changeset files. It's used by `ChangesetManager`.
 * **`OperationList`** / file: `lib/datasources/live/OperationList.js` - This class takes a long list of changesets and generates lists of triples to remove and triples to add. It looks at the list of changesets as a state machine. More on this later.
 * **`PollingAgent`** / file: `lib/datasources/live/PollingAgent.js` - This class is in charge of periodically triggering the `ChangesetManager` class to download new changesets, and the `LiveHdtDatasource` class to generate a new HDT file that contains the updates that have been added so far.
+
+### How the `LiveHdtDatasource` stores added/removed triples
+The `LiveHdtDatasource` class uses Matteo Collina's [Levelgraph](https://github.com/mcollina/levelgraph) database to store both added and removed triples. It keeps two levelgraph databases - one for added and one for removed triples. These databases are contained in the `LiveHdtDatasource._auxiliary` dictionary. We keep their filenames in the `LiveHdtDatasource._auxiliaryPaths` dictionary.
+
+Also, since at query time we do repeated lookup of individual triples in the set of removed triples, we use an in-memory [Bloom Filter](https://en.wikipedia.org/wiki/Bloom_filter), which helps us speed up these lookups. The size of the Bloom filter and the number of hash functions it applies is hardcoded; but these might be adjusted later on, to improve performance. The bloom filter implementation is the [Bloem](https://github.com/wiedi/node-bloem) node package.
+
+These auxiliary datastores are initialized by the `LiveHdtDatasource.prototype._initializeAuxiliaryStores` function. This is a good function to start with, if there are any issues regarding these data stores, or the bloom filter.
+
+### The `LiveHdtDatasource` class and serving queries
+The `LiveHdtDatasource` class contains the logic to process and serve a query. In our design, triples from the HDT file are served first, and then triples in the auxiliary data store that contains newly added triples.
+The process of executing a query starts in `LiveHdtDatasource.prototype._executeQuery`, which calls `_getHdtTriples`. This function runs the logic of serving triples in the HDT file that have not been removed.
