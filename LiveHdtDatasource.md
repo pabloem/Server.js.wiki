@@ -2,6 +2,8 @@ The `LiveHdtDatasource` is one of the datasources included with the Linked Data 
 
 Live updates to data are no simple thing, and the LiveHdtDatasource is a fairly complex piece of software. Here we present a detailed description of its parts, and its working.
 
+* [Classes](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#classes)
+
 ### Classes
 The **`LiveHdtDatasource`** relies on several classes to work. These classes are:
 * **`LiveHdtDatasource`**/ file: `lib/datasources/LiveHdtDatasource.js` - This class is in charge of the tasks of answering queries, applying updates, and managing parallel instances of itself.
