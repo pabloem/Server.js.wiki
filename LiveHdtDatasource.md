@@ -38,6 +38,7 @@ The `OperationList` class contains logic to calculate the list of operations usi
 The data structure is quite complex - this is why parsing it requires also a class of its own: `OperationList`. The parsing of the data structure is well described in the comments of `lib/datasources/live/OperationList.js`. Its functioning is like a state machine. It is rather costly, so we separate it in several subroutines using `setImmediate`.
 
 The following is a sketch of what a cList argument normally looks like.
+
     cList = 
     [{ url:'http://live.dbpedia.org/changesets/2014/01/01/00/',
        csets: [ { url: 'http://live.dbpedia.org/changesets/2014/01/01/00/000000.added.nt.gz',
