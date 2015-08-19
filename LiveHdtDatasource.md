@@ -31,3 +31,24 @@ The process of executing a query starts in `LiveHdtDatasource.prototype._execute
 
 ### The `ChangesetManager` class, and downloading updates
 The `ChangesetManager` class downloads updates to the DBPedia. 
+
+### How the `OperationList` class calculates the list of added/removed triples
+The `OperationList` class contains logic to calculate the list of operations using the `cList` argument. This `cList` is the `_changesetLists` attribute of the `ChangesetManager`. This attribute is a list of dictionaries; where each dictionary corresponds to one hour in the DBPedia live updates server (e.g. 'http://live.dbpedia.org/changesets/2014/01/01/00/'). Each one of these dictionaries contains a list of dictionaries that represent the changesets that were uploaded in that hour (e.g. 'http://live.dbpedia.org/changesets/2014/01/01/00/000000.added.nt.gz'). Finally, each one of these changeset dictionaries contains a list of triples that were added or removed by it.
+
+The data structure is quite complex - this is why parsing it requires also a class of its own: `OperationList`. The parsing of the data structure is well described in the comments of `lib/datasources/live/OperationList.js`. Its functioning is like a state machine. It is rather costly, so we separate it in several subroutines using `setImmediate`.
+
+The following is a sketch of what a cList argument normally looks like.
+    cList = 
+    [{ url:'http://live.dbpedia.org/changesets/2014/01/01/00/',
+       csets: [ { url: 'http://live.dbpedia.org/changesets/2014/01/01/00/000000.added.nt.gz',
+                  operation: 'removed',
+                  triples: [{subject:'Pablo',predicate:'writes',object:'Documentation'},
+                            {subject:'Ruben',predicate:'approves',object:'Changes'},...] 
+                 }, 
+                 ....
+              ] },
+    { url:'http://live.dbpedia.org/changesets/2014/01/01/01/', 
+      csets: [...] },
+    { url: '...',
+      csets: [...]
+    }]
