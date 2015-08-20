@@ -38,8 +38,29 @@ The location of these auxiliary stores is kept updated in two files in the works
 These auxiliary datastores are initialized by the `LiveHdtDatasource.prototype._initializeAuxiliaryStores` function. This is a good function to start with, if there are any issues regarding these data stores, or the bloom filter.
 
 ### The `LiveHdtDatasource` class and serving queries
-The `LiveHdtDatasource` class contains the logic to process and serve a query. In our design, triples from the HDT file are served first, and then triples in the auxiliary data store that contains newly added triples.
-The process of executing a query starts in `LiveHdtDatasource.prototype._executeQuery`, which calls `_getHdtTriples`. This function runs the logic of serving triples in the HDT file that have not been removed.
+The `LiveHdtDatasource` class contains the logic to process and serve a query. In our design, triples from the HDT file that have not been removed are served first, and then triples in the auxiliary data store that contains newly added triples.
+
+When talking about serving queries, we need to define the concepts of **virtual offset** and **real offset**. A real offset is a normal offset over the base HDT file; while a virtual offset is an offset over the virtual dataset formed by the base HDT file _minus_ the triples that have been removed. The offset requested by a query is always a virtual offset - the `OffsetCache` class provides translations between real and virtual offsets. 
+
+As an example of real to virtual offset translation, if we have an HDT file with 10 triples, and triple number 3 has been removed, then real offset 4 corresponds to triple number 4 in the HDT file; while virtual offset 4 corresponds to triple number 5 in the HDT file (because the first 4 triples that _have not been removed_ are triple 1,2,3, and 5).
+
+The process of executing a query starts in `LiveHdtDatasource.prototype._executeQuery`, which calls `_getHdtTriples`. This function runs the logic of serving triples in the HDT file that have not been removed. The function `_getHdtTriples` works as follows:
+
+* statusDic contains information of the status of the query - particularly, the number of served triples.
+* Get the cached virtual-real offset translation that is closest to the query offset (`offDic = this._offsetCache.getClosestLowerOffset(query,pendingOffset)`)
+* Calculate a limit that hast at least 99.9% probability of containing all the necessary triples (`limit = this._probabilisticGetLimit(query.limit,query.offset - offDic.virtual)`).
+* Query the HDT file with offset and limit `offDic.real` and `limit`
+* Compute which triples have been removed from the results (`_this._computeHdtRemoved(countDic,triples,remStore...`).
+* For each triple, if it hasn't been removed, it has not been served, it's between virtualOffset, and virtualOffset+virtualLimit, then serve it. (This is better documented in the code of function `_getHdtTriples` in `LiveHdtDatasource.js`.
+* Once we check each triple, we call `LiveHdtDatasource.prototype._afterHdtTriples`.
+
+The `LiveHdtDatasource.prototype._afterHdtTriples` function is also well documented in the code. It evaluates 4 possible states in which a query can be:
+* Case 1. No triples have been served, and we reached the end of the HDT file - This means we must serve the query only with added triples, and the offset into the added datastore might not be zero.
+* Case 2. Some triples have been served, and we reached the end of the HDT file - This means that we must serve the rest of the query with the added triples. The offset into the added datastore _will_ be zero.
+* Case 3. We have served all triples - In this case, we should just finish the query, and return estimated count.
+* And Special case 0. We have not served all triples, and have not reached the end of the HDT file. This happens because the limit calculated in `offsetCache.getClosestLowerOffset` was not enough, and therefore we should query the HDT file again.
+
+For cases 1,2, and 3, we safely go and run the `LiveHdtDatasource.prototype._getAddedTriples` function, which serves added triples - if necessary; and then finalizes serving the query.
 
 ### The `ChangesetManager` class, and downloading updates
 The `ChangesetManager` class downloads updates periodically. The download of changesets requires a series of asynchronous operations. The order in which functions are executed is the following:
