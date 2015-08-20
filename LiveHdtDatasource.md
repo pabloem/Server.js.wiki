@@ -6,6 +6,7 @@ Live updates to data are no simple thing, and the LiveHdtDatasource is a fairly 
 * [Contents of the workspace directory](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#contents-of-the-workspace-directory)
 * [How the `LiveHdtDatasource` stores added and removed triples](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#how-the-livehdtdatasource-stores-addedremoved-triples)
 * [The `LiveHdtDatasource` class and serving queries](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#the-livehdtdatasource-class-and-serving-queries)
+* [How the `OperationList` class calculates the list of added/removed triples](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#how-the-operationlist-class-calculates-the-list-of-addedremoved-triples)
 
 ### Classes
 The **`LiveHdtDatasource`** relies on several classes to work. These classes are:
@@ -44,7 +45,7 @@ The `ChangesetManager` class downloads updates periodically. The download of cha
 * `ChangesetManager.prototype._getHourlyChangesets` - This function simply calls `ChangesetManager.prototype._getChangesetListAsync`.
 * `ChangesetManager.prototype._getChangesetListAsync` - This function takes the URL of each hourly page, downloads and parses it. Once parsed, we'll have a list of changeset file names, which are then filtered, and added to the list within the dictionary within `_changesetLists`. Once ALL pages have been downloaded, `ChangesetManager.prototype.downloadChangesets` is called.
 * `ChangesetManager.prototype.downloadChangesets` - This function takes all the changeset files in the `_changesetLists` structure, and passes them to the `ChangesetDownloader` class for downloading, decompressing, and parsing. Once all changesets are downloaded, `ChangesetManager.prototype.computeOperationList` is called.
-* `ChangesetManager.prototype.computeOperationList` - This function simply lets `OperationList` calculate the list of added/removed triples. After the operations are calculated, they are applied by `ChangesetManager.prototype.applyChangesets`.
+* `ChangesetManager.prototype.computeOperationList` - This function simply lets [`OperationList` class calculate the list of added/removed triples](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#how-the-operationlist-class-calculates-the-list-of-addedremoved-triples). After the operations are calculated, they are applied by `ChangesetManager.prototype.applyChangesets`.
 * `ChangesetManager.prototype.applyChangesets` - This function passes the operations to `LiveHdtDatasource` to apply on its own. After applying changesets, `ChangesetManager.prototype.postApplyCleanup` is called.
 * `ChangesetManager.prototype.postApplyCleanup`
 
