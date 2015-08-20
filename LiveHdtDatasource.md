@@ -34,10 +34,42 @@ The `LiveHdtDatasource` utilizes some message passing to manage the concurrent a
 
 The messages that are exchanged between processes are in the form of dictionaries. Each message has a `type` property, which define what kind of message is being passed. The kind of messages that can be passed, along with the actions that the processes take upon receiving them are the following:
 
-* Done message (`type = 'done'`) - 
-* Auxiliares updated message (`type = 'auxiliaries-updated'`) -
-* HDT Rebuilt message (`type = 'hdt-rebuilt'`) -
-* Start polling message (`type = 'startPolling'`) -
+* Auxiliares updated message (`type = 'auxiliaries-updated'`) - This message is sent by a process to indicate that the auxiliary databases have been updated.
+* HDT Rebuilt message (`type = 'hdt-rebuilt'`) - This message is sent by a process to indicate that the HDT file has been regenerated.
+* Done message (`type = 'done'`) - This message is sent by a process to indicate that it's done with a certain task (swapping from the old HDT file to the new one).
+* Start polling message (`type = 'startPolling'`) - This message is sent by the master process to a worker process to indicate it that it should become the polling worker.
+
+#### The `'auxiliaries-updated'` message
+Once the polling process has finished updating its auxiliary datasources, it must notify the other worker process. It does this as follows:
+* Polling worker finishes updating auxiliary data sources.
+* Polling worker sends the following message to master process: 
+
+`{type:'auxiliaries-updated', added: '/path/to/new/added/datastore', removed: 'path/to/new/removed/datastore'}`
+* The master process notifies every worker process
+* When a worker process receives a message of type `'auxiliaries-updated'`, it copies the polling workers' databases into its own, and deletes its previous datasource.
+* No more messages are passed.
+
+#### The `'hdt-rebuilt'` message
+Once the polling process has regenerated the main HDT datasource, it notifies the other worker processes as follows:
+* Polling worker finishes regenerating main HDT datasource.
+* Polling worker sends the following message to master process:
+
+`{type:'hdt-rebuilt', hdt: '/path/to/new/hdt/datastore', removed: 'path/to/new/removed/datastore', added:...}`
+* The master process notifies every worker process
+* When a worker process receives a message of type `'hdt-rebuilt'`, it generates new empty auxiliary databases, deletes its previous databases, and opens the new HDT file
+* Then, each worker notifies the master that it's done transitioning to the new HDT file, by sending it a `'done'` message.
+* When all workers have notified the master process that they have transitioned, the master sends a single `'done'` message to the polling worker
+* The polling worker deletes the old HDT file.
+* No more messages are passed.
+
+#### The `'startPolling'` message
+* When a worker dies, the master process checks if it's the polling worker.
+* If it is the polling worker, it sends the following message to it:
+
+`{type:'startPolling'}`
+* A worker process that receives this message creates a `PollingAgent`, which creates a `ChangesetManager`. They obtain status information from file `latestChangeset.txt` (see issue #18), and starts counting a new cycle to download updates.
+* No more messages are passed. 
+
 
 ### Contents of the Workspace directory
 As part of its configuration, a `LiveHdtDatasource` requires a `workspace`, which is a directory that the datasource uses to store several files:
