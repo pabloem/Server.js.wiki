@@ -3,6 +3,7 @@ The `LiveHdtDatasource` is one of the datasources included with the Linked Data 
 Live updates to data are no simple thing, and the LiveHdtDatasource is a fairly complex piece of software. Here we present a detailed description of its parts, and its working.
 
 * [Classes](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#classes)
+* [Contents of the workspace directory](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#contents-of-the-workspace-directory)
 * [How the `LiveHdtDatasource` stores added and removed triples](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#how-the-livehdtdatasource-stores-addedremoved-triples)
 * [The `LiveHdtDatasource` class and serving queries](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#the-livehdtdatasource-class-and-serving-queries)
 
@@ -15,6 +16,13 @@ The **`LiveHdtDatasource`** relies on several classes to work. These classes are
 * **`ChangesetDownloader`**/ file: `lib/datasources/live/ChangesetDownloader.js` - This is a small class that downlaods and unzips the changeset files. It's used by `ChangesetManager`.
 * **`OperationList`** / file: `lib/datasources/live/OperationList.js` - This class takes a long list of changesets and generates lists of triples to remove and triples to add. It looks at the list of changesets as a state machine. More on this later.
 * **`PollingAgent`** / file: `lib/datasources/live/PollingAgent.js` - This class is in charge of periodically triggering the `ChangesetManager` class to download new changesets, and the `LiveHdtDatasource` class to generate a new HDT file that contains the updates that have been added so far.
+
+### Contents of the Workspace directory
+As part of its configuration, a `LiveHdtDatasource` requires a `workspace`, which is a directory that the datasource uses to store several files:
+* File: `latestChangeset.txt` - This file stores the date and number of the latest changeset that has been downloaded - When a server is started, the `ChangesetManager` uses this file to know from what point it should start downloading new changesets. NOTE: Since the changeset in the file is the last that has been **downloaded**, if the polling worker dies while it's applying changesets, the database may remain inconsistent. This is a potential problem - and one that could be fixed by writing the latest **applied** changeset in the file.
+* File: `addedDbLocation.txt`/`removedDbLocation.txt` - These files contain the location of the current main auxiliary databases with added and removed triples.
+* Directories: `added*` / `removed*` - The added and removed triples datastores are directories within workspace. After 'added' or 'removed' is an unformatted timestamp of when they were last generated. When we have several workers, each worker has its own copy of removed/added triples, and these copies are marked with '_id' at the end of the filename - where 'id' is the worker id of the process.
+* File: `hdtbuild*` - These files are the regenerations of HDT files. They also contain a timestamp. When we have many worker processes, they all share the same HDT file, unlike the auxiliary databases.
 
 ### How the `LiveHdtDatasource` stores added/removed triples
 The `LiveHdtDatasource` class uses Matteo Collina's [Levelgraph](https://github.com/mcollina/levelgraph) database to store both added and removed triples. It keeps two levelgraph databases - one for added and one for removed triples. These databases are contained in the `LiveHdtDatasource._auxiliary` dictionary. We keep their filenames in the `LiveHdtDatasource._auxiliaryPaths` dictionary.
