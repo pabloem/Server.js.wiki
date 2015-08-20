@@ -3,6 +3,7 @@ The `LiveHdtDatasource` is one of the datasources included with the Linked Data 
 Live updates to data are no simple thing, and the LiveHdtDatasource is a fairly complex piece of software. Here we present a detailed description of its parts, and its working.
 
 * [Classes](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#classes)
+* [Message passing between `cluster` processes](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#message-passing-between-cluster-processes)
 * [Contents of the workspace directory](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#contents-of-the-workspace-directory)
 * [How the `LiveHdtDatasource` stores added and removed triples](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#how-the-livehdtdatasource-stores-addedremoved-triples)
 * [The `LiveHdtDatasource` class and serving queries](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#the-livehdtdatasource-class-and-serving-queries)
@@ -25,6 +26,14 @@ The **`LiveHdtDatasource`** relies on several classes to work. These classes are
 * **`ChangesetDownloader`**/ file: `lib/datasources/live/ChangesetDownloader.js` - This is a small class that downlaods and unzips the changeset files. It's used by `ChangesetManager`.
 * **`OperationList`** / file: `lib/datasources/live/OperationList.js` - This class takes a long list of changesets and generates lists of triples to remove and triples to add. It looks at the list of changesets as a state machine. More on this later.
 * **`PollingAgent`** / file: `lib/datasources/live/PollingAgent.js` - This class is in charge of periodically triggering the `ChangesetManager` class to download new changesets, and the `LiveHdtDatasource` class to generate a new HDT file that contains the updates that have been added so far.
+
+### Message passing between cluster processes
+> (We assume knowledge of cluster, and the `ldf-server` script in writing this section)
+The `LiveHdtDatasource` utilizes some message passing to manage the concurrent access of the databases by several processes. The `LiveHdtDatasource` works by having _one worker process_ in charge of downloading, applying changes to the database and informing other processes; while the other worker processes only attend for messages from the main worker process.
+
+The messages that are exchanged between processes are in the form of dictionaries. Each message has a `type` property, which define what kind of message is being passed. The kind of messages that can be passed, along with the actions that the processes take upon receiving them are the following:
+
+* Done message 
 
 ### Contents of the Workspace directory
 As part of its configuration, a `LiveHdtDatasource` requires a `workspace`, which is a directory that the datasource uses to store several files:
@@ -118,4 +127,4 @@ There can be many causes of slowness in the server.
 The `ChangesetCounter` class uses UTC times to generate URLs to download changes from http://live.dbpedia.org/changesets/. If the changesets in http://live.dbpedia.org/changesets/ have timestamps that are after UTC (GMT+1,+2,...), inconsistencies may arise in the database.
 
 #### Inconsistencies during querying
-If an update is applied while a client is 'scanning' the datasource, the datasource will change, and inconsistencies might show. Particularly, triples that change are removed from the beginning of the virtual dataset (the HDT file), and added at the end of it - making it possible to see a triple, and its resulting change on a single scan of a query.
+If an update is applied while a client is 'scanning' the datasource, the datasource will change, and inconsistencies might show. Some of the pitfalls of this issue were coincidentally addressed by commit 296abb95, but the issue remains feasible. Particularly, triples that change are removed from the beginning of the virtual dataset (the HDT file), and added at the end of it - making it possible to see a triple, and its resulting change on a single scan of a query.
