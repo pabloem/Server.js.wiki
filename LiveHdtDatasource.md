@@ -118,4 +118,4 @@ There can be many causes of slowness in the server.
 The `ChangesetCounter` class uses UTC times to generate URLs to download changes from http://live.dbpedia.org/changesets/. If the changesets in http://live.dbpedia.org/changesets/ have timestamps that are after UTC (GMT+1,+2,...), inconsistencies may arise in the database.
 
 #### Inconsistencies during querying
-* If an update is applied while a client is 'scanning' the datasource, the datasource will change, and inconsistencies might show. Particularly, triples that change are removed from the beginning of the virtual dataset (the HDT file), and added at the end of it - making it possible to see a triple, and its resulting change on a single scan of a query.
+If an update is applied while a client is 'scanning' the datasource, the datasource will change, and inconsistencies might show. Particularly, triples that change are removed from the beginning of the virtual dataset (the HDT file), and added at the end of it - making it possible to see a triple, and its resulting change on a single scan of a query.
