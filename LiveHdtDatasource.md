@@ -9,7 +9,10 @@ Live updates to data are no simple thing, and the LiveHdtDatasource is a fairly 
 * [The `ChangesetManager` class and downloading updates](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#the-changesetmanager-class-and-downloading-updates)
 * [How the `OperationList` class calculates the list of added/removed triples](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#how-the-operationlist-class-calculates-the-list-of-addedremoved-triples)
 * [Weak points, and diagnosing](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#weak-points-and-diagnosing)
-
+    * [Worker dies while applying changes]()
+    * [Slowness](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#slowness)
+    * [Timezone issues when downloading changesets] (https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#timezone-issues-when-downloading-changesets)
+    * [Inconsistencies during querying](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#inconsistencies-during-querying)
 ***
 
 ### Classes
