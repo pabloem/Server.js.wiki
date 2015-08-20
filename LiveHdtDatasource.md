@@ -4,6 +4,9 @@ Live updates to data are no simple thing, and the LiveHdtDatasource is a fairly 
 
 * [Classes](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#classes)
 * [Message passing between `cluster` processes](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#message-passing-between-cluster-processes)
+    * [The `'auxiliaries-updated'` message](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#the-auxiliaries-updated-message)
+    * [The `'hdt-rebuilt'` message](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#the-hdt-rebuilt-message)
+    * [The `'startPolling'` message](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#the-startpolling-message)
 * [Contents of the workspace directory](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#contents-of-the-workspace-directory)
 * [How the `LiveHdtDatasource` stores added and removed triples](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#how-the-livehdtdatasource-stores-addedremoved-triples)
 * [The `LiveHdtDatasource` class and serving queries](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#the-livehdtdatasource-class-and-serving-queries)
