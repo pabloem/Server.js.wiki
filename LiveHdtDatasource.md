@@ -6,7 +6,10 @@ Live updates to data are no simple thing, and the LiveHdtDatasource is a fairly 
 * [Contents of the workspace directory](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#contents-of-the-workspace-directory)
 * [How the `LiveHdtDatasource` stores added and removed triples](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#how-the-livehdtdatasource-stores-addedremoved-triples)
 * [The `LiveHdtDatasource` class and serving queries](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#the-livehdtdatasource-class-and-serving-queries)
+* [The `ChangesetManager` class and downloading updates](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#the-changesetmanager-class-and-downloading-updates)
 * [How the `OperationList` class calculates the list of added/removed triples](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#how-the-operationlist-class-calculates-the-list-of-addedremoved-triples)
+
+***
 
 ### Classes
 The **`LiveHdtDatasource`** relies on several classes to work. These classes are:
@@ -47,7 +50,8 @@ The `ChangesetManager` class downloads updates periodically. The download of cha
 * `ChangesetManager.prototype.downloadChangesets` - This function takes all the changeset files in the `_changesetLists` structure, and passes them to the `ChangesetDownloader` class for downloading, decompressing, and parsing. Once all changesets are downloaded, `ChangesetManager.prototype.computeOperationList` is called.
 * `ChangesetManager.prototype.computeOperationList` - This function simply lets [`OperationList` class calculate the list of added/removed triples](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#how-the-operationlist-class-calculates-the-list-of-addedremoved-triples). After the operations are calculated, they are applied by `ChangesetManager.prototype.applyChangesets`.
 * `ChangesetManager.prototype.applyChangesets` - This function passes the operations to `LiveHdtDatasource` to apply on its own. After applying changesets, `ChangesetManager.prototype.postApplyCleanup` is called.
-* `ChangesetManager.prototype.postApplyCleanup`
+* `ChangesetManager.prototype.postApplyCleanup` - This function is critical for continuing to apply changesets appropriately. It removes all changesets that have been applied from the `_changesetLists` data structure - and if all have been applied, then it removes the whole structure. At the end it calls `ChangesetManager.prototype.finalizeOrStart`.
+* `ChangesetManager.prototype.finalizeOrStart` - This function does one of two things: If the `_changesetLists` structure is empty, it finishes. Otherwise, it goes back and downloads remaining changesets by calling `ChangesetManager.prototype.downloadChangesets`.
 
 ### How the `OperationList` class calculates the list of added/removed triples
 The `OperationList` class contains logic to calculate the list of operations using the `cList` argument. This `cList` is the `_changesetLists` attribute of the `ChangesetManager`. This attribute is a list of dictionaries; where each dictionary corresponds to one hour in the DBPedia live updates server (e.g. 'http://live.dbpedia.org/changesets/2014/01/01/00/'). Each one of these dictionaries contains a list of dictionaries that represent the changesets that were uploaded in that hour (e.g. 'http://live.dbpedia.org/changesets/2014/01/01/00/000000.added.nt.gz'). Finally, each one of these changeset dictionaries contains a list of triples that were added or removed by it.
