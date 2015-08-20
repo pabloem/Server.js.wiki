@@ -8,6 +8,7 @@ Live updates to data are no simple thing, and the LiveHdtDatasource is a fairly 
 * [The `LiveHdtDatasource` class and serving queries](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#the-livehdtdatasource-class-and-serving-queries)
 * [The `ChangesetManager` class and downloading updates](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#the-changesetmanager-class-and-downloading-updates)
 * [How the `OperationList` class calculates the list of added/removed triples](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#how-the-operationlist-class-calculates-the-list-of-addedremoved-triples)
+* [Weak points, and diagnosing](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#weak-points-and-diagnosing)
 
 ***
 
@@ -23,7 +24,7 @@ The **`LiveHdtDatasource`** relies on several classes to work. These classes are
 
 ### Contents of the Workspace directory
 As part of its configuration, a `LiveHdtDatasource` requires a `workspace`, which is a directory that the datasource uses to store several files:
-* **File: `latestChangeset.txt`** - This file stores the date and number of the latest changeset that has been downloaded - When a server is started, the `ChangesetManager` uses this file to know from what point it should start downloading new changesets. NOTE: Since the changeset in the file is the last that has been **downloaded**, if the polling worker dies while it's applying changesets, the database may remain inconsistent. This is a potential problem - and one that could be fixed by writing the latest **applied** changeset in the file.
+* **File: `latestChangeset.txt`** - This file stores the date and number of the latest changeset that has been downloaded - When a server is started, the `ChangesetManager` uses this file to know from what point it should start downloading new changesets.
 * **File: `addedDbLocation.txt`/`removedDbLocation.txt`** - These files contain the location of the current main auxiliary databases with added and removed triples.
 * **Directories: `added*` / `removed*`** - The added and removed triples datastores are directories within workspace. After 'added' or 'removed' is an unformatted timestamp of when they were last generated. When we have several workers, each worker has its own copy of removed/added triples, and these copies are marked with '_id' at the end of the filename - where 'id' is the worker id of the process.
 * **File: `hdtbuild*`** - These files are the regenerations of HDT files. They also contain a timestamp. When we have many worker processes, they all share the same HDT file, unlike the auxiliary databases.
@@ -95,3 +96,22 @@ The following is a sketch of what a cList argument normally looks like.
     { url: '...',
       csets: [...]
     }]
+
+### Weak points and diagnosing
+There are some points in the code of the system of the Live HDT datasource that could, at some point, be more problematic than others. Here we mention a couple:
+
+#### Worker dies while applying changes
+This is a problem that could lead to inconsistencies in the database. When we download and apply updates, we store the latest _downloaded_ changeset in file `latestChangeset.txt` in the workspace directory. Since the changeset in the file is the last that has been **downloaded**, if the polling worker dies while it's applying changesets, the database may remain inconsistent. This is a potential problem - and one that could be fixed by writing the latest **applied** changeset in the file, rather than the latest downloaded file. (See Issue #17).
+
+#### Slowness
+There can be many causes of slowness in the server. 
+* Insufficient Caching - The `OffsetCache` class has default cache sizes of 150 queries, and 500 offset translations per query. If our queries are being answered slowly, it might be because our caching is not enough.
+* Changes are done too often - Whenever we apply new changes, or regenerate the HDT file, the `OffsetCache` is flushed empty. If updates are done too often, the speed gains provided by the `OffsetCache` might suffer.
+* Updates consume too much processing power - Applying updates, and rebuilding the HDT file requires a lot of processing power, and uses a lot IO too. Particularly, when applying updates, we copy the databases several times, thus flooding the IO of the server . If this is a problem, optimizing the amount of IO and processing required by the updates could help. (See issue #12).
+* Updates applied while datasource is being queried - If an update is applied while a client is 'scanning' the datasource, the `OffsetCache` will be flushed, and queries with high offsets will become slow - and potentially unresponsive - for a few moments.
+
+#### Timezone issues when downloading changesets
+The `ChangesetCounter` class uses UTC times to generate URLs to download changes from http://live.dbpedia.org/changesets/. If the changesets in http://live.dbpedia.org/changesets/ have timestamps that are after UTC (GMT+1,+2,...), inconsistencies may arise in the database.
+
+#### Inconsistencies during querying
+* If an update is applied while a client is 'scanning' the datasource, the datasource will change, and inconsistencies might show. Particularly, triples that change are removed from the beginning of the virtual dataset (the HDT file), and added at the end of it - making it possible to see a triple, and its resulting change on a single scan of a query.
