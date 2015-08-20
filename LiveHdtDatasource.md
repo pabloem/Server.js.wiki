@@ -13,6 +13,7 @@ Live updates to data are no simple thing, and the LiveHdtDatasource is a fairly 
     * [Slowness](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#slowness)
     * [Timezone issues when downloading changesets] (https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#timezone-issues-when-downloading-changesets)
     * [Inconsistencies during querying](https://github.com/pabloem/Server.js/wiki/LiveHdtDatasource#inconsistencies-during-querying)
+
 ***
 
 ### Classes
