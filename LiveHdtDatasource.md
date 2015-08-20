@@ -28,12 +28,16 @@ The **`LiveHdtDatasource`** relies on several classes to work. These classes are
 * **`PollingAgent`** / file: `lib/datasources/live/PollingAgent.js` - This class is in charge of periodically triggering the `ChangesetManager` class to download new changesets, and the `LiveHdtDatasource` class to generate a new HDT file that contains the updates that have been added so far.
 
 ### Message passing between cluster processes
-> (We assume knowledge of cluster, and the `ldf-server` script in writing this section)
+> Note: We assume knowledge of cluster, and the `ldf-server` script in writing this section.
+
 The `LiveHdtDatasource` utilizes some message passing to manage the concurrent access of the databases by several processes. The `LiveHdtDatasource` works by having _one worker process_ in charge of downloading, applying changes to the database and informing other processes; while the other worker processes only attend for messages from the main worker process.
 
 The messages that are exchanged between processes are in the form of dictionaries. Each message has a `type` property, which define what kind of message is being passed. The kind of messages that can be passed, along with the actions that the processes take upon receiving them are the following:
 
-* Done message 
+* Done message (`type = 'done'`) - 
+* Auxiliares updated message (`type = 'auxiliaries-updated'`) -
+* HDT Rebuilt message (`type = 'hdt-rebuilt'`) -
+* Start polling message (`type = 'startPolling'`) -
 
 ### Contents of the Workspace directory
 As part of its configuration, a `LiveHdtDatasource` requires a `workspace`, which is a directory that the datasource uses to store several files:
